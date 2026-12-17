@@ -33,13 +33,18 @@ Then your token will be saved automatically when downloading data from NEON.
 3. First acquire the NEON data, following conventions of `loadByProduct` function in the `neonUtilities` package.  We will use the data located at the [San Joaquin Experimental Range terrestrial site](https://www.neonscience.org/field-sites/sjer) and compute fluxes from June 2022.  You can also consult [NEON's map of all sites](https://www.neonscience.org/field-site-map-and-info) to explore data from a terrestrial site of your choosing.
 
 ```r
-library(tidyverse)  # Make sure dplyr, purrr, and lubridate are installed
+library(dplyr)  
+library(purrr)
+library(lubridate)
+library(stringr)
 library(neonUtilities)  # Used for acquiring NEON data
 library(neonSoilFlux)
 
 out_env_data <- acquire_neon_data(site_name = 'SJER',
                   download_date = '2022-06'
                   )
+                  
+# Data from the current year needs the provisional flag:
 ```
 
 What will be returned is a nested list containing `site_data` (monthly variables needed to compute fluxes) and `site_megapit` (soil properties)

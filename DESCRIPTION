@@ -18,14 +18,13 @@ BugReports: https://github.com/jmzobitz/neonSoilFlux/issues
 License: GPL (>= 3)
 Encoding: UTF-8
 LazyData: true
-RoxygenNote: 7.3.2
 Depends: 
     R (>= 4.1)
 Imports: 
     dplyr,
     ggplot2,
     lubridate,
-    neonUtilities,
+    neonUtilities (>= 4.1.1),
     purrr,
     stats,
     stringr,
@@ -38,3 +37,4 @@ Suggests:
     knitr,
     rmarkdown
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.2

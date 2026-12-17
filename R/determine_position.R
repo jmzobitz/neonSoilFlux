@@ -61,7 +61,9 @@ determine_position <- function(input_positions, input_measurement) {
           })
       }
     )) |>
-    dplyr::mutate(zOffset = purrr::map_dbl(.x = .data[["position_info"]], .f = ~ purrr::pluck(.x, "zOffset"))) |>
+    dplyr::mutate(zOffset = purrr::map(.x = .data[["position_info"]], .f = ~ purrr::pluck(.x, "zOffset")),
+                  zOffset = as.double(zOffset)  # Convert to a double for computation
+                  ) |>
     dplyr::select(-tidyselect::all_of(c("n_levels","position_info"))) |>
     tidyr::unnest(cols = c(.data[["measurement_info"]]))
 
