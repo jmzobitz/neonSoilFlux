@@ -1,3 +1,6 @@
+# neonSoilFlux 5.0.0
+* 12.17.2026 Update to include testing for neonUtilities, other dplyr updates, and neonUtilities updates.
+
 # neonSoilFlux 4.0.1
 * 07.02.26 Patch update to fix `donttest` checks on CRAN. This was a documentation fix.
 
