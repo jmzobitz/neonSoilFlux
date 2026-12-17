@@ -79,6 +79,7 @@ compute_neon_flux <- function(input_site_env,
 
   # Adjust the ExpUncert to 1 SD from 2 -- note from Ed on 10/17
   input_site_env <- input_site_env |>
+    dplyr::select(-.data[["release"]]) |>  # remove the release info for now.
     dplyr::mutate(data=purrr::map(.data[["data"]],.f=~dplyr::mutate(.x,across(.cols=ends_with("ExpUncert"),.fns=~.x/2))))
 
 
