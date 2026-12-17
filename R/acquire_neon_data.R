@@ -51,6 +51,7 @@ acquire_neon_data <- function(site_name,
   #     2024-05-23: update to prepare for CRAN submission
   #     2024-11-20: update for SWC correction
   #     2026-05-31: update to include API key
+  #     2026-12-17: update for adding neonUtilities package error message, dplyr conversion updates, and tagging the data to a specific release.
 
   .data = NULL  # Appease R CMD Check
 
@@ -61,6 +62,14 @@ acquire_neon_data <- function(site_name,
       "Values less than 4 are not allowed.",
       call. = FALSE
     )
+  }
+
+
+  #Check if neonUtilities is currently loaded via library() - see
+  # https://github.com/jmzobitz/neonSoilFlux/pull/45 - contributed by Matthew Kellom
+
+  if (!("package:neonUtilities" %in% search())) {
+    stop("The 'neonUtilities' package has not been loaded. Please run library(neonUtilities) before executing this function.")
   }
 
 
@@ -87,6 +96,8 @@ acquire_neon_data <- function(site_name,
                                                include.provisional = provisional)
 
 
+
+
   site_temp <- neonUtilities::loadByProduct(dpID="DP1.00041.001",
                                             site=site_name,
                                             startdate=download_date,
@@ -100,31 +111,34 @@ acquire_neon_data <- function(site_name,
 
   # 11-20-24: We use a post-hoc correction for soil swc for calibration. Should revert back after release 2024?
 
-  # site_swc <- neonUtilities::loadByProduct(dpID="DP1.00094.001",
-  #                                          site=site_name,
-  #                                          startdate=download_date,
-  #                                          enddate=download_date,
-  #                                          timeIndex = download_time,
-  #                                          package="expanded",
-  #                                          check.size = FALSE,
-  #                                          token = token_local,
-  #                                          include.provisional = provisional)
-  # Then correct the swc
-  site_swc <- reprocess_vswc(site_name,download_date)
-
-  # Remove original swc and overwrite it with the corrected ones
-  site_swc2 <- site_swc |>
-    purrr::list_assign(SWS_30_minute = rlang::zap())
+   site_swc <- neonUtilities::loadByProduct(dpID="DP1.00094.001",
+                                            site=site_name,
+                                            startdate=download_date,
+                                            enddate=download_date,
+                                            timeIndex = download_time,
+                                            package="expanded",
+                                            check.size = FALSE,
+                                            token = token_local,
+                                            include.provisional = provisional)
 
 
-  names(site_swc2)[names(site_swc2) == "SWS_30_minute_corr"] <- "SWS_30_minute"
-
-  #### Calibration correction end
-
-   # Then correct the swc
-  site_swc <- swc_correct(site_swc,site_name,download_date)
-
-
+  # ###### 12/17/26 The following can be outdated and with RELEASE-2027
+  # # Then correct the swc
+  # site_swc <- reprocess_vswc(site_name,download_date)  ### Could be depreciated
+  #
+  # # Remove original swc and overwrite it with the corrected ones
+  # site_swc2 <- site_swc |>
+  #   purrr::list_assign(SWS_30_minute = rlang::zap())
+  #
+  #
+  # names(site_swc2)[names(site_swc2) == "SWS_30_minute_corr"] <- "SWS_30_minute"
+  #
+  # #### Calibration correction end
+  #
+  #  # Then correct the swc
+  # site_swc <- swc_correct(site_swc,site_name,download_date)  ### Could be depreciated
+  #
+  # ##########
 
   site_press <- neonUtilities::loadByProduct(dpID="DP1.00004.001",
                                              site=site_name,
@@ -154,6 +168,10 @@ acquire_neon_data <- function(site_name,
       dplyr::select(tidyselect::all_of(c("domainID","siteID","horizontalPosition","verticalPosition","startDateTime","finalQF")),tidyselect::matches(stringr::str_c("soilCO2concentration",column_selectors))) |>
       dplyr::rename(soilCO2concentrationFinalQF = tidyselect::all_of("finalQF"))
 
+    ## Identify the data release we are working with
+    release_co2 <- site_co2 |>
+      purrr::pluck(paste0("SCO2C_",time_frequency)) |>
+      dplyr::pull(release) |> unique()
 
     # Determine a data frame of the different horizontal and vertical positions
     co2_positions <- site_co2 |>
@@ -171,6 +189,11 @@ acquire_neon_data <- function(site_name,
       dplyr::select(tidyselect::all_of(c("domainID","siteID","horizontalPosition","verticalPosition","startDateTime","finalQF")),tidyselect::matches(stringr::str_c("soilTemp",column_selectors)))  |>
       dplyr::rename(soilTempFinalQF = tidyselect::all_of("finalQF"))
 
+    ## Identify the data release we are working with
+    release_temp <- site_temp |>
+      purrr::pluck(paste0("ST_",time_frequency)) |>
+      dplyr::pull(release) |> unique()
+
     # Determine a data frame of the different horizontal and vertical positions
     temperature_positions <- site_temp |>
       purrr::pluck(paste0("sensor_positions_","00041"))
@@ -184,10 +207,22 @@ acquire_neon_data <- function(site_name,
     # Apply monthly means
     temperature_monthly_mean <- compute_monthly_mean(temperature)
 
+    # Right now, the updates are only available in the Provisional data (July 2025 to present), but the entire time series will be updated in the RELEASE-2027 data, which we expect to publish in January. One part of the change is that there are new column names for the soil moisture data: VSWCsoilSpecificMean (soil moisture based on NEON's soil-specific calibration) and VSWCfactoryMean (based on the manufacturer's factory calibration). Generally, the soil-specific soil moisture should be more accurate, but it is unavailable at the permafrost sites (BARR, TOOL, BONA, and HEAL), so you would have to use VSWCfactoryMean at those sites. There are separate quality flags for the soil-specific and factory calibration data (VSWCfactoryFinalQF and VSWCsoilSpecificFinalQF).
+
+    vswc_calibration <- dplyr::if_else(site_name %in% c("BARR","TOOL","BONA","HEAL"),
+                                "factory", # Value if true
+                                "soilSpecific" # Value if false
+                                )
+
     swc <- site_swc |>
       purrr::pluck(paste0("SWS_",time_frequency)) |>
-      dplyr::select(tidyselect::all_of(c("domainID","siteID","horizontalPosition","verticalPosition","startDateTime","VSWCFinalQF")),tidyselect::matches(stringr::str_c("VSWC",column_selectors)))
+      dplyr::select(tidyselect::all_of(c("domainID","siteID","horizontalPosition","verticalPosition","startDateTime",paste0("VSWC",vswc_calibration,"FinalQF"))),tidyselect::matches(stringr::str_c("VSWC",vswc_calibration,column_selectors))) |>
+      dplyr::rename_with(~ stringr::str_remove(.x, "soilSpecific")) # Now remove the calibration text
 
+    ## Identify the data release we are working with
+    release_swc <- site_swc |>
+      purrr::pluck(paste0("SWS_",time_frequency)) |>
+      dplyr::pull(release) |> unique()
 
     # Determine a data frame of the different horizontal and vertical positions
 
@@ -209,6 +244,12 @@ acquire_neon_data <- function(site_name,
     pressure <- site_press |>
       purrr::pluck(paste0("BP_",time_frequency_bp)) |>
       dplyr::select(tidyselect::all_of(c("domainID","siteID","horizontalPosition","verticalPosition","startDateTime","staPresFinalQF")),tidyselect::matches(stringr::str_c("staPres",column_selectors)))
+
+    ## Identify the data release we are working with
+    release_press <- site_press |>
+      purrr::pluck(paste0("BP_",time_frequency_bp)) |>
+      dplyr::pull(release) |> unique()
+
 
     pressure_positions <- site_press |>
       purrr::pluck(paste0("sensor_positions_","00004"))
@@ -243,6 +284,7 @@ acquire_neon_data <- function(site_name,
     # Put everything in a nested data frame
     site_data <- tibble::tibble(
       measurement=c("soilCO2concentration","VSWC","soilTemp","staPres"),
+      release = c(release_co2,release_swc,release_temp,release_press),
       data = list(co2,swc,temperature,pressure),
       monthly_mean = list(co2_monthly_mean,swc_monthly_mean,temperature_monthly_mean,pressure_monthly_mean)) |>
       dplyr::mutate(data = purrr::map(.x=.data[["data"]],.f=~(.x |> dplyr::mutate(startDateTime = lubridate::force_tz(.data[["startDateTime"]],tzone="UTC"))))) # Make sure the time zone stamp is in universal time

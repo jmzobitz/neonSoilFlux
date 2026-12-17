@@ -33,13 +33,18 @@ Then your token will be saved automatically when downloading data from NEON.
 3. First acquire the NEON data, following conventions of `loadByProduct` function in the `neonUtilities` package.  We will use the data located at the [San Joaquin Experimental Range terrestrial site](https://www.neonscience.org/field-sites/sjer) and compute fluxes from June 2022.  You can also consult [NEON's map of all sites](https://www.neonscience.org/field-site-map-and-info) to explore data from a terrestrial site of your choosing.
 
 ```r
-library(tidyverse)  # Make sure dplyr, purrr, and lubridate are installed
+library(dplyr)  
+library(purrr)
+library(lubridate)
+library(stringr)
 library(neonUtilities)  # Used for acquiring NEON data
 library(neonSoilFlux)
 
 out_env_data <- acquire_neon_data(site_name = 'SJER',
                   download_date = '2022-06'
                   )
+                  
+# Data from the current year needs the provisional flag:
 ```
 
 What will be returned is a nested list containing `site_data` (monthly variables needed to compute fluxes) and `site_megapit` (soil properties)
@@ -63,16 +68,16 @@ The package `neonSoilFlux` was funded with support from the National Science Fou
 The National Ecological Observatory Network is a program sponsored by the National Science Foundation and operated under cooperative agreement by Battelle. This material is based in part upon work supported by the National Science Foundation through the NEON Program.
 
 ### Code Contributions / Changelog:
-- (pre-2021): Initial code developed by Edward Ayres (eayres@battelleecology.org)
-- 2021: Initial package development and testing by Zobitz and undergraduate researchers Lajntxiag Lee and Kathleen O'Rourke (both Augsburg University)
-- 2022: Ongoing refinement and testing by undergraduate researchers at the following institutions:
+ - 12.2026 Update (v5.0.0) to include updates to `neonUtilities`, `dplyr` updates for parsing, and contributed changes (from [Matthew Kellom](https://github.com/jmzobitz/neonSoilFlux/pull/45))
+ - 06.2026 Update (V4.0.0) to include NEON API token support.
+ - 11.2025 Update to improve efficiency and to coincide with publications of `neonSoilFlux`: An R Package for Continuous Sensor-Based Estimation of Soil CO~2~ Fluxes, published in *Methods in Ecology and Evolution*
+ - 05.2024 Renaming of pacakge to neonSoilFlux from NEONSoils and associated updates to prepare for CRAN submission.
+ - 2024: Refinement to include a gapfilling routine from Zoey Werbin at Boston University as well as additional calculations of the soil flux via different approaches in Maier, M., and H. Schack-Kirchner. 2014. “Using the Gradient Method to Determine Soil Gas Flux: A Review.” Agricultural and Forest Meteorology 192–193 (July): 78–95. https://doi.org/10.1016/j.agrformet.2014.03.006.
+ - 2022: Ongoing refinement and testing by undergraduate researchers at the following institutions:
   * Ridwan Abdi, Kebba Janeh, Nevin Lor, Diana Ortiz Alvarracin, Dijone Mehmeti, Ali Musa, Barbara Sabino Pina, Ly Xiong, Xeng Yang (Augsburg University)
   * Courtney Leung (Northwestern University)
- - 2024: Refinement to include a gapfilling routine from Zoey Werbin at Boston University as well as additional calculations of the soil flux via different approaches in Maier, M., and H. Schack-Kirchner. 2014. “Using the Gradient Method to Determine Soil Gas Flux: A Review.” Agricultural and Forest Meteorology 192–193 (July): 78–95. https://doi.org/10.1016/j.agrformet.2014.03.006.
- - 05.2024 Renaming of pacakge to neonSoilFlux from NEONSoils and associated updates to prepare for CRAN submission.
- - 11.2025 Update to improve efficiency and to coincide with publications of `neonSoilFlux`: An R Package for Continuous Sensor-Based Estimation of Soil CO~2~ Fluxes, published in *Methods in Ecology and Evolution*
- - 06.2026 Update (V4.0.0) to include NEON API token support.
-
+ - 2021: Initial package development and testing by Zobitz and undergraduate researchers Lajntxiag Lee and Kathleen O'Rourke (both Augsburg University)
+- (pre-2021): Initial code developed by Edward Ayres (eayres@battelleecology.org)
 
 ## License
 GNU Affero General Public License Version 3, 19 November 2007
